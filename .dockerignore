@@ -1,0 +1,23 @@
+# Version Control & Docs
+.git
+.gitignore
+.github
+*.md
+docs/
+
+# Environment & Secrets
+.env*
+!*.example
+
+# Build Artifacts
+**/target/
+**/dist/
+**/node_modules/
+
+# Logs & Temporary Files
+**/*.log
+**/.idea
+**/.vscode
+**/.DS_Store
+**/*.bat
+**/*.ps1

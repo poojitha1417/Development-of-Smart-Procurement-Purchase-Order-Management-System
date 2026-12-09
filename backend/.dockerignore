@@ -1,0 +1,9 @@
+target/
+*.log
+.mvn/
+.idea/
+.vscode/
+.DS_Store
+*.bat
+*.cmd
+*.ps1
