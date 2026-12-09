@@ -7,6 +7,13 @@
   <artifactId>smart-procurement</artifactId>
   <version>0.0.1-SNAPSHOT</version>
   <name>Smart Procurement API</name>
+  <licenses>
+    <license>
+      <name>MIT License</name>
+      <url>https://opensource.org/licenses/MIT</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>

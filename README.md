@@ -1,6 +1,8 @@
-# Development of Smart Procurement & Purchase Order Management System
+# Development of Smart Procurement & Purchase Order Management System (ProcureFlow)
 
-Enterprise-grade procurement and purchase order fulfillment platform developed for the **Infosys Interns – Vidzai Digital** initiative.
+[![License: MIT](https://img.shields.io/badge/License-MIT-teal.svg)](LICENSE)
+
+Enterprise-grade procurement, multi-level approval workflow, purchase order fulfillment, and spend analytics platform developed for the **Infosys Interns – Vidzai Digital** initiative.
 
 ---
 
@@ -8,7 +10,7 @@ Enterprise-grade procurement and purchase order fulfillment platform developed f
 
 ```
                       +---------------------------------------+
-                      |       Client Browser (SPA)           |
+                      |       Client Browser (SPA)            |
                       |       React 18 + Vite + Lucide        |
                       +-------------------+-------------------+
                                           |
@@ -38,30 +40,27 @@ Enterprise-grade procurement and purchase order fulfillment platform developed f
 
 ---
 
-## Core Capabilities & Modules
+## Core Modules Implemented
 
-1. **Authentication & RBAC (Spring Security 6 + JWT)**
-   - Salted password hashing with `BCryptPasswordEncoder`.
-   - Tamper-proof actor attribution derived strictly from security context.
-   - Roles: `ROLE_EMPLOYEE`, `ROLE_APPROVER`, `ROLE_PROCUREMENT`, `ROLE_ADMIN`.
-2. **Supplier Master Data Management**
-   - Supplier onboarding, category tagging, search, edit, and status lifecycle (`ACTIVE` / `INACTIVE`).
-3. **Purchase Requisition Workflow**
-   - Multi-item requisition creation, server-side `BigDecimal` line totals and grand totals.
-   - Lifecycle: `DRAFT` -> `SUBMITTED` -> `PENDING_APPROVAL` -> `APPROVED` / `REJECTED`.
-   - Immutable audit history with timestamped action logs.
-4. **Purchase Order Fulfillment**
-   - Generate orders directly from approved requisitions with duplicate prevention (`uk_po_requisition`).
-   - Order lifecycle: `DRAFT` -> `ISSUED` -> `ACKNOWLEDGED` -> `PARTIALLY_RECEIVED` -> `RECEIVED` -> `CANCELLED`.
-   - Full audit trail recording state transitions, actors, timestamps, and comments.
-5. **Procurement Analytics & Intelligence**
-   - Aggregated spend analytics: committed net spend and fulfilled spend.
-   - Cancelled orders are strictly excluded from committed spend totals.
-   - Monthly spending trend bar chart, PO status distribution, department budget breakdown, top suppliers leaderboard.
-   - Multi-criteria filtering (date range, department, status, supplier) with server-side validation.
-6. **Enterprise Exports**
-   - **Excel (.xlsx)**: Apache POI multi-sheet export (Executive Summary KPI Sheet + Detailed Register Sheet) with automated spreadsheet formula injection protection.
-   - **PDF (.pdf)**: OpenPDF printable purchase orders and requisition summaries with corporate branding and audit verification.
+1. **Module 1 — Procurement Master Data, Compliance & Hierarchies**
+   - Centralized supplier onboarding, category tagging, search, edit, and lifecycle (`ACTIVE` / `INACTIVE`).
+   - Supplier compliance tracking (`COMPLIANT`, `PENDING_REVIEW`, `NON_COMPLIANT`), tax IDs, performance ratings, and live PO fulfillment metrics (`/api/suppliers/performance`).
+   - Department & budget management (`/api/departments`) with cost centers, managers, and approval depth (`1–3` levels), plus procurement category classification (`/api/categories`).
+2. **Module 2 — Procurement Workflow Automation Engine**
+   - Multi-item purchase requisition creation (`PR-YYYY-XXXX`), server-side `BigDecimal` calculations, and search/filter/pagination.
+   - Configurable multi-level authorization (`DRAFT` → `SUBMITTED` → `PENDING_APPROVAL` → `APPROVED` / `REJECTED`) driven by monetary thresholds and department hierarchy.
+   - Workflow monitoring, SLA-based exception detection (`/api/requisitions/exceptions`), and escalation (`/api/requisitions/{id}/escalate`).
+3. **Module 3 — Purchase Order Management System**
+   - Generate purchase orders (`PO-YYYY-XXXX`) directly from `APPROVED` requisitions with duplicate prevention (`uk_po_requisition`).
+   - Fulfillment lifecycle (`DRAFT` → `ISSUED` → `ACKNOWLEDGED` → `PARTIALLY_RECEIVED` → `RECEIVED` → `CANCELLED`) with audit timeline (`purchase_order_audits`).
+4. **Module 4 — Procurement Analytics, Overview & Reporting**
+   - Executive Overview Command Center with live KPIs, exception queue, and activity stream.
+   - Spend analytics dashboard (committed net spend excluding cancelled orders, monthly spend trends, department breakdown, top suppliers).
+   - Multi-sheet Excel `.xlsx` exports (with formula injection protection) and branded PDF PO/requisition documents.
+5. **Module 5 — Security, Governance, Integration & Deployment**
+   - Spring Security 6 + stateless JWT (`BCryptPasswordEncoder`) and tamper-proof actor attribution via `SecurityContext`.
+   - User & Access Governance (`/api/users`), RBAC matrix, system-wide immutable audit logging (`/api/audit-logs`), in-app workflow notifications (`/api/notifications`), and configurable workflow settings (`/api/settings`).
+   - Production Dockerfiles, `docker-compose.yml`, and `/api/health` database liveness probe.
 
 ---
 
@@ -69,31 +68,78 @@ Enterprise-grade procurement and purchase order fulfillment platform developed f
 
 | Feature / Operation | EMPLOYEE | APPROVER | PROCUREMENT | ADMIN |
 |---|:---:|:---:|:---:|:---:|
-| User Registration & Login | Yes | Yes | Yes | Yes |
-| View Supplier Directory | Read-Only | Read-Only | Full Access | Full Access |
-| Create / Edit / Toggle Suppliers | No | No | Yes | Yes |
-| Create & Submit Requisitions | Yes | Yes | Yes | Yes |
-| Approve / Reject Requisitions | No | Yes | No | Yes |
-| Generate Purchase Orders | No | No | Yes | Yes |
-| Manage Order Fulfillment Status | No | No | Yes | Yes |
-| Analytics & Reports Dashboard | Yes | Yes | Yes | Yes |
+| Registration, Login & Profile | Yes | Yes | Yes | Yes |
+| View Overview, Suppliers, POs & Reports | Yes | Yes | Yes | Yes |
+| Create, Edit & Submit Requisitions | Yes | Yes | Yes | Yes |
+| Escalate Pending Requisitions | Yes | Yes | Yes | Yes |
+| Multi-Level Approve / Reject Requisitions | No | Yes | No | Yes |
+| Manage Suppliers, Compliance, Depts & Categories | No | No | Yes | Yes |
+| Generate & Fulfill Purchase Orders | No | No | Yes | Yes |
+| View System Audit Logs | No | Yes | Yes | Yes |
+| User Provisioning & Workflow Settings | No | No | No | Yes |
 | Export Reports (Excel & PDF) | Yes | Yes | Yes | Yes |
 
 ---
 
-## Production Prerequisites
+## Prerequisites
 
-- **Java**: Eclipse Temurin or OpenJDK 21 LTS
-- **Build Tool**: Maven 3.9+ (wrapper included: `mvnw.cmd` / `mvnw`)
-- **Runtime**: Node.js 20+ & npm 10+
+- **Java**: OpenJDK / Eclipse Temurin 21 LTS
+- **Build Tool**: Maven 3.9+ (Maven wrapper included: `backend/mvnw.cmd` / `backend/mvnw`)
+- **Frontend Runtime**: Node.js 20+ & npm 10+
 - **Database**: MySQL 8.0+
-- **Containerization**: Docker 26+ and Docker Compose v2+
+- **Containerization (optional)**: Docker & Docker Compose v2+
 
 ---
 
-## Environment Variables Configuration
+## Setup & Usage Instructions
 
-Copy `.env.example` to `.env` and configure appropriate values:
+### 1. Database Setup
+Create the `smart_procurement_db` schema and import `docs/production_schema.sql`:
+
+```powershell
+# Windows PowerShell
+Get-Content docs\production_schema.sql | & "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p smart_procurement_db
+```
+```bash
+# Linux / macOS
+mysql -u root -p smart_procurement_db < docs/production_schema.sql
+```
+*(In `dev` profile, `spring.jpa.hibernate.ddl-auto=update` also auto-syncs schema updates on startup.)*
+
+### 2. Run Backend (Spring Boot API on `http://localhost:8080/api`)
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run
+```
+
+### 3. Run Frontend (React + Vite on `http://localhost:5173`)
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+*(Or run `run_all.bat` on Windows to launch both servers.)*
+
+### 4. Sign In & Usage Walkthrough
+On startup in development mode, `AdminInitializer` provisions four demo accounts (password for all: `Password123!`):
+- **Administrator**: `admin@procura.com`
+- **Employee**: `sarah@procura.com`
+- **Approver**: `david@procura.com`
+- **Procurement Specialist**: `marcus@procura.com`
+
+**Typical End-to-End Flow:**
+1. Sign in at `http://localhost:5173` on the **ProcureFlow** login portal (signing out redirects to `/login?logout` with a logout confirmation banner).
+2. As **Employee**, open **Requisitions** and submit a multi-item purchase request. Requests exceeding configured thresholds automatically route through 2 or 3 approval levels.
+3. As **Approver** (or **Admin**), review and approve/reject pending requests across levels, or monitor SLA exceptions from **Overview**.
+4. As **Procurement**, convert any `APPROVED` requisition into a **Purchase Order**, track supplier delivery fulfillment (`ISSUED` → `ACKNOWLEDGED` → `RECEIVED`), and monitor vendor compliance.
+5. Open **Analytics & Reports** to filter spend metrics and export Excel (`.xlsx`) or PDF (`.pdf`) reports.
+6. As **Admin**, manage **Departments & Categories**, **User & Access** (roles & audit logs), and **Settings** (approval thresholds & SLA days).
+
+---
+
+## Environment Configuration
+
+Copy `.env.example` to `.env` for custom or production environments:
 
 | Variable | Description | Default (Dev) | Production Recommended |
 |---|---|---|---|
@@ -101,152 +147,53 @@ Copy `.env.example` to `.env` and configure appropriate values:
 | `SPRING_DATASOURCE_URL` | JDBC connection string | `jdbc:mysql://localhost:3306/smart_procurement_db` | `jdbc:mysql://db:3306/smart_procurement_db?...` |
 | `SPRING_DATASOURCE_USERNAME` | Database username | `root` | `procura_app` |
 | `SPRING_DATASOURCE_PASSWORD` | Database password | `root` | *Strong password* |
-| `JWT_SECRET` | 256-bit HMAC signing key (64 hex chars) | Dev key (fallback) | *Generated via `openssl rand -hex 32`* |
+| `JWT_SECRET` | 256-bit HMAC signing key | Dev key fallback | *Generated via `openssl rand -hex 32`* |
 | `JWT_EXPIRATION_MS` | JWT validity in ms | `86400000` (24h) | `86400000` |
 | `CORS_ALLOWED_ORIGINS` | Permitted browser origins | `http://localhost:5173` | `https://procura.company.com` |
-| `ADMIN_AUTO_CREATE` | Auto-seed initial admin | `true` | `false` (or set via `ADMIN_INITIAL_PASSWORD`) |
-| `ADMIN_INITIAL_EMAIL` | Initial admin email | `admin@procura.com` | `admin@company.com` |
-| `ADMIN_INITIAL_PASSWORD` | Initial admin password | Random 12-char UUID | *Custom temporary secret* |
-
----
-
-## Database Migration, Backup & Restore
-
-### 1. Repeatable Production Migration
-Execute the consolidated production migration schema to initialize all tables, foreign keys, and indexes:
-
-```bash
-# Windows PowerShell
-Get-Content docs\production_schema.sql | & "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p smart_procurement_db
-
-# Linux / macOS
-mysql -u root -p smart_procurement_db < docs/production_schema.sql
-```
-
-### 2. Database Backup
-Take a point-in-time snapshot with consistent transactions:
-```bash
-mysqldump -u root -p --single-transaction --quick --routines --triggers smart_procurement_db > backup_procurement_$(date +%Y%m%d_%H%M%S).sql
-```
-
-### 3. Database Restore
-```bash
-mysql -u root -p smart_procurement_db < backup_procurement_YYYYMMDD_HHMMSS.sql
-```
-
----
-
-## Local Development Startup
-
-### 1. Backend Service
-```powershell
-cd smart-procurement-starter\backend
-.\mvnw.cmd spring-boot:run
-```
-API runs on `http://localhost:8080/api` with Swagger-ready endpoint contracts.
-
-### 2. Frontend Development Server
-```cmd
-cd smart-procurement-starter\frontend
-npm install
-npm run dev
-```
-Frontend runs on `http://localhost:5173/`.
+| `ADMIN_AUTO_CREATE` | Auto-seed initial admin | `true` | `false` |
 
 ---
 
 ## Production Deployment with Docker Compose
 
-Ensure Docker Desktop or the Docker Engine daemon is started, then execute:
-
 ```bash
-# 1. Populate environment variables
 cp .env.example .env
-# Edit .env with your production credentials
-
-# 2. Build images and start containers in detached mode
 docker compose up -d --build
-
-# 3. Check container health status
-docker compose ps
-
-# 4. View application logs
-docker compose logs -f backend
 ```
-
-Services exposed:
-- Web Interface: `http://localhost` (Port 80)
-- Backend API: `http://localhost:8080/api`
-- MySQL Database: `localhost:3306`
-
-To shut down:
-```bash
-docker compose down
-```
+- **Web Interface:** `http://localhost` (Port `80`)
+- **Backend API:** `http://localhost:8080/api`
+- **Health Probe:** `GET /api/health` (returns `200 OK` when application and MySQL database are healthy)
+- **Stop Stack:** `docker compose down`
 
 ---
 
-## Health Check & Monitoring
+## Documentation Index
 
-The application includes an active database liveness and readiness probe:
-
-- **Endpoint**: `GET /api/health`
-- **Publicly Accessible**: Does not require authentication token.
-- **Healthy Status (HTTP 200 OK)**:
-  ```json
-  {
-    "application": "smart-procurement-api",
-    "version": "1.0.0",
-    "timestamp": "2026-10-29T11:24:25.123Z",
-    "status": "UP",
-    "database": "UP"
-  }
-  ```
-- **Failure Status (HTTP 503 SERVICE UNAVAILABLE)**:
-  ```json
-  {
-    "application": "smart-procurement-api",
-    "version": "1.0.0",
-    "timestamp": "2026-10-29T11:24:25.123Z",
-    "status": "DOWN",
-    "database": "DOWN",
-    "databaseError": "Communications link failure"
-  }
-  ```
+- [System & Workflow Architecture](docs/ARCHITECTURE.md)
+- [REST API Reference](docs/API.md)
+- [Implementation Roadmap](docs/ROADMAP.md)
+- [Production Database Schema](docs/production_schema.sql)
 
 ---
 
 ## Automated Verification & Test Results
 
-### Backend Automated Test Suite:
-Command:
+### Backend Test & Package
 ```powershell
-.\mvnw.cmd test
+cd backend
+.\mvnw.cmd package
 ```
-Result:
-```text
-[INFO] Tests run: 36, Failures: 0, Errors: 0, Skipped: 0
-[INFO] BUILD SUCCESS (Total time: 15.810 s)
-```
-Covers:
-- `AuthServiceTest` (7 tests: Registration, login, duplicate detection, bad password handling)
-- `JwtServiceTest` (4 tests: Token generation, claims validation, expiration, signature verification)
-- `EndToEndDeploymentTest` (5 tests: Healthcheck DB probe, security context actor attribution, financial calculation precision, spend exclusion of cancelled orders)
-- `PurchaseOrderServiceTest` (6 tests: Creation from approved requisition, status transitions, duplicate checks)
-- `ReportServiceTest` (9 tests: Metric aggregation, date filtering, Excel generation, formula injection escaping, PDF generation, 404 handling)
-- `RequisitionServiceTest` (5 tests: Multi-item creation, approval, rejection, audit log trail)
+- **43 tests run, 0 failures, 0 errors** (`AuthServiceTest`, `JwtServiceTest`, `EndToEndDeploymentTest`, `MasterDataServicesTest`, `PurchaseOrderServiceTest`, `ReportServiceTest`, `RequisitionServiceTest`).
 
-### Frontend Production Bundle:
-Command:
-```cmd
+### Frontend Production Build
+```powershell
+cd frontend
 npm run build
 ```
-Result:
-```text
-✓ 1587 modules transformed.
-dist/index.html                   0.56 kB
-dist/assets/index-DVavnQK4.css   27.59 kB
-dist/assets/index-DSm9EbDv.js   288.93 kB
-✓ built in 7.71s
-```
-**Zero build warnings, zero bundling errors.**
+- **1591 modules transformed**, built cleanly with zero bundling errors (`dist/index.html`, `dist/assets/*.css`, `dist/assets/*.js`).
+
+---
+
+## License
+
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
