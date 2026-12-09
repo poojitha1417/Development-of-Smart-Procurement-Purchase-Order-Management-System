@@ -1,4 +1,4 @@
-# Procura · Smart Procurement & Purchase Order Management System
+# Development of Smart Procurement & Purchase Order Management System
 
 Enterprise-grade procurement and purchase order fulfillment platform developed for the **Infosys Interns – Vidzai Digital** initiative.
 
